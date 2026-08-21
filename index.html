@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考照追蹤｜展示版</title>
+<meta name="description" content="把每張證照做成一張准考證：倒數考試日期、記報名費與讀書進度。這是可以隨便試的展示版。">
+
+<meta property="og:url" content="https://pulsar523.github.io/cert-tracker/">
+<meta property="og:image" content="https://pulsar523.github.io/cert-tracker/preview.png">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="考照追蹤｜展示版">
+<meta property="og:description" content="把每張證照做成一張准考證：倒數考試日期、記報名費與讀書進度。這是可以隨便試的展示版。">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --paper: #F2EEE3;
+  --paper-deep: #EAE4D3;
+  --ink: #1D2B3A;
+  --ink-soft: #3A4A5C;
+  --stamp-red: #B7282E;
+  --gold-seal: #9C7A2E;
+  --muted: #8B8578;
+  --line: #CFC7AE;
+  --white-card: #FBF9F2;
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background: var(--paper);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(29,43,58,0.05) 1px, transparent 0);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: 'Noto Sans TC', sans-serif;
+  padding: 32px 16px 80px;
+  min-height: 100vh;
+}
+
+.wrap{ max-width: 720px; margin: 0 auto; }
+
+.header{ text-align:center; margin-bottom: 20px; position: relative; }
+
+/* Language toggle */
+.lang-toggle{
+  position:absolute; top: -12px; right: 0;
+  display:flex; border:1px solid var(--line); border-radius:999px;
+  overflow:hidden; background: var(--white-card);
+  font-family:'JetBrains Mono', monospace; font-size:11px;
+}
+.lang-toggle .opt{
+  padding: 4px 10px; cursor:pointer; color: var(--muted);
+  transition: all .15s ease; letter-spacing: 0.5px;
+}
+.lang-toggle .opt.active{ background: var(--ink); color: var(--paper); }
+.lang-toggle .opt:not(.active):hover{ color: var(--ink); }
+
+.eyebrow{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+}
+.title{
+  font-family:'Noto Serif TC', serif; font-weight: 900; font-size: 34px;
+  margin: 6px 0 4px; letter-spacing: 2px;
+}
+.subtitle{ font-size: 13px; color: var(--ink-soft); }
+.rule{ width: 64px; height: 3px; background: var(--stamp-red); margin: 14px auto 0; }
+
+.save-note{
+  text-align:center; font-family:'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--muted); margin-top: 8px;
+  letter-spacing: 1px; min-height: 14px; transition: color .2s;
+}
+.save-note.flash{ color: #2E7D4F; }
+.save-note.saving{ color: var(--gold-seal); }
+
+/* ---------- 米金色小提醒 ---------- */
+.note-box{
+  border:1px solid var(--line); border-left:3px solid var(--gold-seal);
+  border-radius:6px; background: rgba(156,122,46,0.06); color: var(--ink-soft);
+  font-size:11px; line-height:1.75; padding:10px 12px; margin-bottom:14px;
+}
+.note-box b{ color: var(--gold-seal); font-weight:700; }
+
+/* ---------- 展示版橫幅 ---------- */
+.demo-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; margin-bottom: 14px;
+  padding: 8px 12px; border:1px solid var(--line); border-radius: 999px;
+  background: var(--white-card);
+}
+.demo-chip{
+  font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:1.5px;
+  color: var(--paper); background: var(--gold-seal);
+  padding: 3px 12px; border-radius:999px; flex-shrink:0;
+}
+.demo-word{ font-size:12px; color: var(--ink-soft); }
+
+/* ---------- 帳號列 ---------- */
+.acct-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; margin-bottom: 16px;
+  padding: 8px 12px; border:1px solid var(--line); border-radius: 999px;
+  background: var(--white-card);
+}
+.acct-chip{
+  font-family:'JetBrains Mono', monospace; font-size:12px; color: var(--ink);
+  display:flex; align-items:center; gap:8px; padding-left: 4px;
+  min-width:0; overflow:hidden;
+}
+.acct-chip .dot{ width:7px; height:7px; border-radius:50%; background:#2E7D4F; flex-shrink:0; }
+.acct-chip .who{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.acct-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+
+.gate{
+  max-width: 420px; margin: 8px auto 0; padding: 24px;
+  background: var(--white-card); border:1px solid var(--line); border-radius:10px;
+  box-shadow: 0 2px 0 var(--line); text-align:center;
+}
+.gate .big{ font-family:'Noto Serif TC', serif; font-size:17px; margin-bottom:10px; }
+.gate p{ font-size:12px; color: var(--ink-soft); line-height:1.8; margin:0 0 14px; }
+
+.stats{
+  display:flex; justify-content:center; gap:22px;
+  margin: 18px 0 20px; font-family:'JetBrains Mono', monospace; flex-wrap: wrap;
+}
+.stat{ text-align:center; }
+.stat .n{ font-size:22px; font-weight:700; }
+.stat .l{ font-size:10px; color:var(--muted); letter-spacing:1px; }
+
+.tabs{ display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom: 22px; }
+.tab{
+  font-family:'JetBrains Mono', monospace; font-size: 12px; padding: 6px 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--white-card);
+  color: var(--ink-soft); cursor:pointer; transition: all .15s ease;
+}
+.tab:hover{ border-color: var(--ink); }
+.tab.active{ background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.add-btn{
+  display:block; width:100%; font-family:'Noto Serif TC', serif;
+  font-weight:700; font-size:15px; padding: 13px; background: transparent;
+  border: 2px dashed var(--line); border-radius: 10px; color: var(--ink-soft);
+  cursor:pointer; margin-bottom: 22px; transition: all .15s ease; letter-spacing: 1px;
+}
+.add-btn:hover{ border-color: var(--stamp-red); color: var(--stamp-red); background: rgba(183,40,46,0.04);}
+
+.form-ticket{
+  background: var(--white-card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 20px; margin-bottom: 22px; box-shadow: 0 2px 0 var(--line);
+}
+.form-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.form-row{ margin-bottom: 12px; }
+.form-row.full{ grid-column: 1 / -1; }
+.form-row label{
+  display:block; font-size:11px; color:var(--muted);
+  font-family:'JetBrains Mono', monospace; letter-spacing:1px; margin-bottom: 4px;
+}
+.form-row input, .form-row select, .form-row textarea{
+  width:100%; padding: 9px 10px; border:1px solid var(--line); border-radius:6px;
+  background: var(--paper); font-family:'Noto Sans TC', sans-serif; font-size: 14px; color: var(--ink);
+}
+.form-row textarea{ resize: vertical; min-height:56px; }
+.form-actions{ display:flex; gap:8px; margin-top: 6px; }
+.btn{
+  font-family:'Noto Sans TC', sans-serif; font-weight:700; font-size: 13px;
+  padding: 9px 18px; border-radius: 6px; border: none; cursor:pointer;
+}
+.btn-primary{ background: var(--ink); color: var(--paper); }
+.btn-primary:hover{ background: var(--stamp-red); }
+.btn-primary:disabled{ background: var(--muted); cursor: default; }
+.btn-ghost{ background: transparent; color: var(--muted); border:1px solid var(--line); }
+.btn-ghost:hover{ color: var(--ink); border-color: var(--ink); }
+.form-msg{ min-height:18px; margin-top:10px; text-align:center; font-size:12px; color: var(--stamp-red); }
+.form-msg.ok{ color: #2E7D4F; }
+
+.ticket{
+  display:flex; background: var(--white-card); border: 1px solid var(--line);
+  border-radius: 10px; margin-bottom: 16px; overflow: hidden; position: relative;
+  box-shadow: 0 2px 0 var(--line);
+}
+.ticket.passed{ opacity: 0.88; }
+.stub{
+  width: 92px; flex-shrink:0; background: var(--paper-deep);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 12px 6px; border-right: 2px dashed var(--line); position:relative;
+}
+.stub .days-n{
+  font-family:'JetBrains Mono', monospace; font-size: 22px; font-weight:700;
+  color: var(--ink); line-height:1; text-align:center;
+}
+.stub .days-l{
+  font-family:'JetBrains Mono', monospace; font-size: 9px; color: var(--muted);
+  letter-spacing:1px; margin-top:3px; text-align:center;
+}
+.stub.overdue .days-n{ color: var(--stamp-red); }
+.stub.na .days-n{ font-size: 13px; color: var(--muted); }
+.punch{ position:absolute; width:10px; height:10px; border-radius:50%; background: var(--paper); left:-5px; }
+.punch.top{ top:-5px; } .punch.bottom{ bottom:-5px; }
+.body{ flex:1; padding: 14px 16px; cursor: pointer; }
+.body-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.cert-name{ font-family:'Noto Serif TC', serif; font-weight:700; font-size:17px; color: var(--ink); }
+.cert-org{ font-size: 12px; color: var(--muted); margin-top:2px; }
+.status-pill{
+  font-family:'JetBrains Mono', monospace; font-size: 10px; padding: 3px 9px;
+  border-radius: 999px; white-space:nowrap; letter-spacing:0.5px; border: 1px solid currentColor;
+}
+.s-未開始{ color: var(--muted); }
+.s-準備中{ color: #7A5C1E; }
+.s-已報名{ color: #2A5A7A; }
+.s-已應試{ color: var(--gold-seal); }
+.s-已通過{ color: #2E7D4F; }
+.s-未通過{ color: var(--stamp-red); }
+.meta-line{
+  font-family:'JetBrains Mono', monospace; font-size:12px; color: var(--ink-soft);
+  margin-top: 8px; display:flex; flex-wrap:wrap; gap: 4px 16px;
+}
+.meta-line .fee{ color: var(--gold-seal); }
+.cert-notes{
+  font-size: 13px; color: var(--ink-soft); margin-top: 8px; line-height:1.5;
+  white-space:pre-wrap; display:none;
+}
+.ticket.expanded .cert-notes{ display:block; }
+.ticket-actions{ display:none; gap:8px; margin-top:10px; }
+.ticket.expanded .ticket-actions{ display:flex; }
+.mini-btn{
+  font-family:'JetBrains Mono', monospace; font-size: 11px; padding: 5px 10px;
+  border-radius:5px; cursor:pointer; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink-soft);
+  text-decoration:none; display:inline-block; white-space:nowrap;
+}
+.mini-btn:hover{ border-color: var(--ink); color: var(--ink); }
+.mini-btn.danger:hover{ border-color: var(--stamp-red); color: var(--stamp-red); }
+.seal{
+  position:absolute; top: 8px; right: -18px; width: 76px; height:76px;
+  border: 3px solid var(--stamp-red); border-radius:50%; color: var(--stamp-red);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Noto Serif TC', serif; font-weight:900; font-size:14px;
+  transform: rotate(18deg); opacity: 0.85; pointer-events:none; background: rgba(183,40,46,0.03);
+  text-align:center;
+}
+.empty{
+  text-align:center; padding: 50px 20px; border: 2px dashed var(--line);
+  border-radius: 12px; color: var(--muted);
+}
+.empty .big{ font-family:'Noto Serif TC', serif; font-size:16px; color: var(--ink-soft); margin-bottom:6px; }
+
+.loading{
+  text-align:center; padding: 40px; color: var(--muted);
+  font-family:'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 1px;
+}
+
+@media (max-width: 480px){
+  .title{ font-size: 26px; }
+  .stub{ width: 74px; }
+  .seal{ width:60px; height:60px; font-size:11px; right:-14px; }
+  .form-grid{ grid-template-columns: 1fr; }
+  .lang-toggle{ top: -18px; }
+  .acct-bar{ border-radius: 12px; }
+  .acct-chip{ font-size:11px; }
+}
+
+/* ---------- 浮水印 / 署名 ---------- */
+.watermark{
+  position: fixed; right: 14px; bottom: 14px; z-index: 50;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 13px 6px 10px;
+  background: var(--white-card);
+  border: 1px solid var(--line); border-left: 3px solid var(--gold-seal);
+  border-radius: 999px; box-shadow: 0 2px 0 var(--line);
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .3px;
+  color: var(--ink-soft); text-decoration: none;
+  opacity: .85; transition: opacity .18s ease, transform .18s ease, border-color .18s ease, color .18s ease;
+}
+.watermark:hover{
+  opacity: 1; color: var(--ink); border-color: var(--ink);
+  transform: translateY(-1px);
+}
+.watermark svg{ width: 14px; height: 14px; flex-shrink: 0; }
+@media (max-width: 480px){
+  .watermark{ right: 10px; bottom: 10px; font-size: 10px; padding: 5px 11px 5px 8px; }
+  .watermark svg{ width: 12px; height: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="lang-toggle" id="langToggle">
+      <div class="opt" data-lang="zh">中</div>
+      <div class="opt" data-lang="en">EN</div>
+    </div>
+    <div class="eyebrow">CERTIFICATION ADMISSION TRACKER</div>
+    <div class="title" id="t-title"></div>
+    <div class="subtitle" id="t-subtitle"></div>
+    <div class="rule"></div>
+    <div class="save-note" id="saveNote"></div>
+  </div>
+
+  <div id="appArea">
+    <div class="demo-bar" id="demoBar"></div>
+    <div class="note-box" id="demoNote"></div>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs"></div>
+    <button class="add-btn" id="openFormBtn"></button>
+    <div id="formArea"></div>
+    <div id="list"></div>
+  </div>
+
+</div>
+
+<a class="watermark" href="https://www.linkedin.com/in/%E9%97%9E%E5%A9%82%E7%B6%BFmienmienkan/"
+   target="_blank" rel="noopener noreferrer" title="LinkedIn｜闞婂綿 mienmienkan">
+  <svg viewBox="0 0 24 24" fill="#0A66C2" aria-hidden="true">
+    <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/>
+  </svg>
+  <span>@mienmienkan</span>
+</a>
+
+<script>
+/* ============ 多語言字典 / i18n dictionary ============ */
+const I18N = {
+  zh: {
+    title: '考 照 追 蹤',
+    subtitle: '求職 × 證照，一張一張蓋章',
+
+    /* --- 展示版 --- */
+    demoChip: 'DEMO',
+    demoWord: '這是可以隨便玩的展示版',
+    demoReset: '重設範例資料',
+    demoNote: '<b>這是展示版。</b>你可以隨意新增、修改、刪除，全部都是假資料，只存在你這個分頁裡，不會傳到任何地方，重新整理就會回到原本的範例。',
+    demoSaved: '✓ 已更新（展示版，沒有存到雲端）',
+    demoReset2: '↺ 已回到範例資料',
+    cancel: '取消',
+
+    statTotal: '總數', statInProgress: '進行中', statPassed: '已通過', statFee: '報名費合計 NT$',
+    all: '全部',
+    status: { '未開始':'未開始', '準備中':'準備中', '已報名':'已報名', '已應試':'已應試', '已通過':'已通過', '未通過':'未通過' },
+    addBtn: '＋ 新增一張准考證',
+    fName: '證照名稱', fNamePh: '例如：諮商心理師',
+    fOrg: '主辦單位（選填）', fOrgPh: '例如：考選部',
+    fCourse: '上課開始日期（選填）', fExam: '考試日期（選填）',
+    fFee: '報名費用 NT$（選填）', fFeePh: '例如：1500',
+    fStatus: '目前狀態', fNotes: '準備進度 / 備註', fNotesPh: '讀書進度、報名資訊、心得...',
+    save: '儲存修改', add: '新增',
+    needName: '請輸入證照名稱',
+    stubPassed: '已上榜', stubFailed: '再接再厲', stubNoDate: '未定日期',
+    stubOverdue: '已過期', stubDaysAgo: '天前', stubToday: '就是今天', stubCountdown: '倒數',
+    metaCourse: '上課開始', metaExam: '考試日期', metaFee: '報名費',
+    edit: '編輯', cycle: '切換狀態', del: '刪除',
+    confirmDel: '確定要刪除這張證照紀錄嗎？',
+    emptyBig: '還沒有任何證照', emptyHint: '點上方「＋ 新增一張准考證」開始追蹤',
+    seal: '已通過'
+  },
+  en: {
+    title: 'CERT TRACKER',
+    subtitle: 'Job hunt × certifications, one stamp at a time',
+
+    demoChip: 'DEMO',
+    demoWord: 'A sandbox you can freely play with',
+    demoReset: 'Reset sample data',
+    demoNote: '<b>This is a demo.</b> Add, edit and delete anything you like — it is all sample data, it lives only in this browser tab, nothing is sent anywhere, and a refresh brings the samples back.',
+    demoSaved: '✓ Updated (demo only — nothing saved to the cloud)',
+    demoReset2: '↺ Sample data restored',
+    cancel: 'Cancel',
+
+    statTotal: 'Total', statInProgress: 'In progress', statPassed: 'Passed', statFee: 'Total fees NT$',
+    all: 'All',
+    status: { '未開始':'Not started', '準備中':'Preparing', '已報名':'Registered', '已應試':'Exam taken', '已通過':'Passed', '未通過':'Failed' },
+    addBtn: '+ Add an admission ticket',
+    fName: 'Certification name', fNamePh: 'e.g. Counseling Psychologist',
+    fOrg: 'Organizer (optional)', fOrgPh: 'e.g. Ministry of Examination',
+    fCourse: 'Course start date (optional)', fExam: 'Exam date (optional)',
+    fFee: 'Registration fee NT$ (optional)', fFeePh: 'e.g. 1500',
+    fStatus: 'Status', fNotes: 'Progress / Notes', fNotesPh: 'Study progress, registration info, thoughts...',
+    save: 'Save changes', add: 'Add',
+    needName: 'Please enter a certification name',
+    stubPassed: 'PASSED', stubFailed: 'TRY AGAIN', stubNoDate: 'NO DATE',
+    stubOverdue: 'OVERDUE', stubDaysAgo: 'd ago', stubToday: 'TODAY', stubCountdown: 'COUNTDOWN',
+    metaCourse: 'Course start', metaExam: 'Exam date', metaFee: 'Fee',
+    edit: 'Edit', cycle: 'Next status', del: 'Delete',
+    confirmDel: 'Delete this certification record?',
+    emptyBig: 'No certifications yet', emptyHint: 'Tap "+ Add an admission ticket" above to start',
+    seal: 'PASSED'
+  }
+};
+
+const STATUSES = ['未開始','準備中','已報名','已應試','已通過','未通過'];
+let certs = [];
+let filter = '全部';
+let expandedId = null;
+let loaded = false;
+let lang = 'zh';
+
+/* ============ 範例資料（日期都以「今天」為基準算，所以永遠不會過期） ============ */
+function sampleCerts(){
+  const day = 86400000;
+  const iso = function(offsetDays){
+    if(offsetDays === null) return '';
+    const d = new Date(Date.now() + offsetDays * day);
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    return d.getFullYear() + '-' + mm + '-' + dd;
+  };
+  const raw = [
+    ['諮商心理師',      '考選部',              11,  106, 1500, '準備中',
+     '變態心理學讀到第 6 章。\n諮商理論的筆記還沒整理，這週末補。\n報名簡章 10 月中公告，記得回來看。'],
+    ['多益 TOEIC',      'ETS 台灣區代表',      null,   9, 1800, '已報名',
+     '目標 850。聽力還可以，閱讀第 6 部分一直卡時間。'],
+    ['丙級中餐烹調',    '勞動部勞動力發展署',  -51,  51,  900, '已報名',
+     '術科要自備刀具，清單貼在冰箱上。'],
+    ['英語導遊',        '考選部',              null,   0, 1600, '已應試',
+     '今天考完。筆試還行，口試被問到夜市那題整個當機。'],
+    ['保母人員技術士',  '勞動部勞動力發展署',  null, -12, 1100, '已報名',
+     '（示範：考試日期過了但狀態還沒更新，票根會變紅色提醒你）'],
+    ['TQC 進階中文輸入','中華民國電腦技能基金會', null, -80, 600, '已通過',
+     '每分鐘 62 字，低空飛過。'],
+    ['就業服務乙級',    '勞動部勞動力發展署',  null, -166, 1300, '未通過',
+     '學科過了，術科差 4 分。明年三月再戰。'],
+    ['PMP 專案管理',    'PMI',                 null, null, '',   '未開始',
+     '還在觀望，要先湊滿 35 小時的課程時數。']
+  ];
+  return raw.map(function(r, i){
+    return {
+      id: 'demo' + i,
+      name: r[0], org: r[1],
+      courseStart: iso(r[2]), examDate: iso(r[3]),
+      fee: r[4], status: r[5], notes: r[6]
+    };
+  });
+}
+
+/* ============ 這台裝置的記憶（只記語言） ============ */
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+(function initLang(){
+  const saved = lsGet('cert-tracker-lang');
+  if(saved === 'en' || saved === 'zh') lang = saved;
+})();
+
+function t(key){ return I18N[lang][key]; }
+function statusLabel(s){ return I18N[lang].status[s] || s; }
+
+function setLang(l){
+  lang = l;
+  lsSet('cert-tracker-lang', l);
+  renderChrome();
+  renderDemoBar();
+  render();
+}
+
+/* ============ 展示版橫幅 ============ */
+function renderDemoBar(){
+  document.getElementById('demoBar').innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+      '<span class="demo-chip">' + t('demoChip') + '</span>' +
+      '<span class="demo-word">' + t('demoWord') + '</span>' +
+    '</div>' +
+    '<div class="acct-actions"><div class="mini-btn" id="resetBtn">' + t('demoReset') + '</div></div>';
+  document.getElementById('demoNote').innerHTML = t('demoNote');
+  document.getElementById('resetBtn').onclick = function(){
+    certs = sampleCerts();
+    filter = '全部';
+    expandedId = null;
+    document.getElementById('formArea').innerHTML = '';
+    flash(t('demoReset2'));
+    render();
+  };
+}
+
+/* ============ 「儲存」在展示版只是閃一下訊息 ============ */
+function flash(text){
+  const note = document.getElementById('saveNote');
+  note.textContent = text;
+  note.className = 'save-note flash';
+  setTimeout(function(){ note.classList.remove('flash'); }, 1600);
+}
+
+function saveToCloud(){ flash(t('demoSaved')); }
+
+/* ============ 工具函式 ============ */
+function genId(){ return 'c' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+function normalizeDate(v){
+  if(!v) return '';
+  const s = String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if(isNaN(d)) return '';
+  const y = d.getFullYear();
+  if(y < 2000 || y > 2099) return '';
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return y + '-' + mm + '-' + dd;
+}
+
+function daysUntil(dateStr){
+  const norm = normalizeDate(dateStr);
+  if(!norm) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(norm + 'T00:00:00');
+  if(isNaN(target)) return null;
+  return Math.round((target - today) / 86400000);
+}
+function fmtFee(v){
+  if(v===undefined || v===null || v==='') return '';
+  const n = Number(v);
+  if(isNaN(n)) return escapeHtml(String(v));
+  return 'NT$ ' + n.toLocaleString(lang==='zh'?'zh-TW':'en-US');
+}
+function escapeHtml(s){ return (s||'').toString().replace(/[&<>]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[m]; }); }
+function escapeAttr(s){ return (s||'').toString().replace(/"/g,'&quot;'); }
+
+/* ============ 畫面 ============ */
+function renderChrome(){
+  document.getElementById('t-title').textContent = t('title');
+  document.getElementById('t-subtitle').textContent = t('subtitle');
+  document.getElementById('openFormBtn').textContent = t('addBtn');
+  document.querySelectorAll('#langToggle .opt').forEach(function(o){
+    o.classList.toggle('active', o.dataset.lang === lang);
+  });
+  document.documentElement.lang = (lang==='zh') ? 'zh-Hant' : 'en';
+}
+
+function renderStats(){
+  const total = certs.length;
+  const passed = certs.filter(function(c){return c.status==='已通過';}).length;
+  const inProgress = certs.filter(function(c){return ['準備中','已報名','已應試'].indexOf(c.status)>=0;}).length;
+  const totalFee = certs.reduce(function(sum,c){ const n=Number(c.fee); return sum+(isNaN(n)?0:n); },0);
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><div class="n">'+total+'</div><div class="l">'+t('statTotal')+'</div></div>'+
+    '<div class="stat"><div class="n">'+inProgress+'</div><div class="l">'+t('statInProgress')+'</div></div>'+
+    '<div class="stat"><div class="n">'+passed+'</div><div class="l">'+t('statPassed')+'</div></div>'+
+    '<div class="stat"><div class="n">'+(totalFee?totalFee.toLocaleString(lang==='zh'?'zh-TW':'en-US'):0)+'</div><div class="l">'+t('statFee')+'</div></div>';
+}
+function renderTabs(){
+  const cats = ['全部'].concat(STATUSES);
+  document.getElementById('tabs').innerHTML = cats.map(function(c){
+    const count = c==='全部' ? certs.length : certs.filter(function(x){return x.status===c;}).length;
+    const label = c==='全部' ? t('all') : statusLabel(c);
+    return '<div class="tab '+(filter===c?'active':'')+'" data-cat="'+c+'">'+label+(count?' ('+count+')':'')+'</div>';
+  }).join('');
+  document.querySelectorAll('.tab').forEach(function(t2){
+    t2.onclick = function(){ filter=t2.dataset.cat; render(); };
+  });
+}
+function renderForm(existing){
+  const isEdit = !!existing;
+  const c = existing || {name:'', org:'', courseStart:'', examDate:'', fee:'', status:'未開始', notes:''};
+  document.getElementById('formArea').innerHTML =
+    '<div class="form-ticket"><div class="form-grid">'+
+      '<div class="form-row full"><label>'+t('fName')+'</label>'+
+        '<input type="text" id="f-name" value="'+escapeAttr(c.name)+'" placeholder="'+t('fNamePh')+'"></div>'+
+      '<div class="form-row full"><label>'+t('fOrg')+'</label>'+
+        '<input type="text" id="f-org" value="'+escapeAttr(c.org)+'" placeholder="'+t('fOrgPh')+'"></div>'+
+      '<div class="form-row"><label>'+t('fCourse')+'</label>'+
+        '<input type="date" id="f-course" min="2000-01-01" max="2099-12-31" value="'+normalizeDate(c.courseStart)+'"></div>'+
+      '<div class="form-row"><label>'+t('fExam')+'</label>'+
+        '<input type="date" id="f-date" min="2000-01-01" max="2099-12-31" value="'+normalizeDate(c.examDate)+'"></div>'+
+      '<div class="form-row"><label>'+t('fFee')+'</label>'+
+        '<input type="number" id="f-fee" value="'+(c.fee!==undefined&&c.fee!==null?escapeAttr(String(c.fee)):'')+'" placeholder="'+t('fFeePh')+'" min="0"></div>'+
+      '<div class="form-row"><label>'+t('fStatus')+'</label>'+
+        '<select id="f-status">'+STATUSES.map(function(s){return '<option value="'+s+'" '+(c.status===s?'selected':'')+'>'+statusLabel(s)+'</option>';}).join('')+'</select></div>'+
+      '<div class="form-row full"><label>'+t('fNotes')+'</label>'+
+        '<textarea id="f-notes" placeholder="'+t('fNotesPh')+'">'+escapeHtml(c.notes)+'</textarea></div>'+
+    '</div>'+
+    '<div class="form-actions">'+
+      '<button class="btn btn-primary" id="saveBtn">'+(isEdit?t('save'):t('add'))+'</button>'+
+      '<button class="btn btn-ghost" id="cancelBtn">'+t('cancel')+'</button>'+
+    '</div></div>';
+  document.getElementById('saveBtn').onclick = function(){
+    const name = document.getElementById('f-name').value.trim();
+    if(!name){ alert(t('needName')); return; }
+    const feeRaw = document.getElementById('f-fee').value.trim();
+    const data = {
+      name: name,
+      org: document.getElementById('f-org').value.trim(),
+      courseStart: document.getElementById('f-course').value,
+      examDate: document.getElementById('f-date').value,
+      fee: feeRaw==='' ? '' : Number(feeRaw),
+      status: document.getElementById('f-status').value,
+      notes: document.getElementById('f-notes').value.trim()
+    };
+    if(isEdit){ Object.assign(existing, data); }
+    else{ certs.push(Object.assign({ id: genId() }, data)); }
+    saveToCloud();
+    document.getElementById('formArea').innerHTML='';
+    render();
+  };
+  document.getElementById('cancelBtn').onclick = function(){ document.getElementById('formArea').innerHTML=''; };
+}
+function statusStub(c){
+  if(c.status==='已通過') return {label:t('stubPassed'), cls:'na', n:'✓'};
+  if(c.status==='未通過') return {label:t('stubFailed'), cls:'na', n:'—'};
+  const d = daysUntil(c.examDate);
+  if(d===null) return {label:t('stubNoDate'), cls:'na', n:'—'};
+  if(d < 0) return {label:t('stubOverdue'), cls:'overdue', n: Math.abs(d)+t('stubDaysAgo')};
+  if(d === 0) return {label:t('stubToday'), cls:'overdue', n:'D-DAY'};
+  return {label:t('stubCountdown'), cls:'', n: 'D-'+d};
+}
+function renderList(){
+  const listEl = document.getElementById('list');
+  if(!loaded){ return; }
+
+  let items = filter==='全部' ? certs.slice() : certs.filter(function(c){return c.status===filter;});
+  items.sort(function(a,b){
+    const da = daysUntil(a.examDate), db = daysUntil(b.examDate);
+    const ra = (a.status==='已通過'||a.status==='未通過') ? 2 : (da===null?1:0);
+    const rb = (b.status==='已通過'||b.status==='未通過') ? 2 : (db===null?1:0);
+    if(ra!==rb) return ra-rb;
+    if(ra===0) return da-db;
+    return 0;
+  });
+
+  if(items.length===0){
+    listEl.innerHTML = '<div class="empty"><div class="big">'+t('emptyBig')+'</div>'+t('emptyHint')+'</div>';
+    return;
+  }
+
+  listEl.innerHTML = items.map(function(c){
+    const stub = statusStub(c);
+    const expanded = expandedId===c.id;
+    const metaParts = [];
+    const cs = normalizeDate(c.courseStart), ed = normalizeDate(c.examDate);
+    if(cs) metaParts.push('<span>'+t('metaCourse')+'　'+cs+'</span>');
+    if(ed) metaParts.push('<span>'+t('metaExam')+'　'+ed+'</span>');
+    if(c.fee!=='' && c.fee!==undefined && c.fee!==null) metaParts.push('<span class="fee">'+t('metaFee')+'　'+fmtFee(c.fee)+'</span>');
+    return '<div class="ticket '+(c.status==='已通過'?'passed':'')+' '+(expanded?'expanded':'')+'" data-id="'+c.id+'">'+
+      '<div class="punch top"></div><div class="punch bottom"></div>'+
+      '<div class="stub '+stub.cls+'">'+
+        '<div class="days-n">'+(stub.n||'')+'</div>'+
+        '<div class="days-l">'+stub.label+'</div>'+
+      '</div>'+
+      '<div class="body" data-toggle="'+c.id+'">'+
+        '<div class="body-top"><div>'+
+          '<div class="cert-name">'+escapeHtml(c.name)+'</div>'+
+          (c.org?'<div class="cert-org">'+escapeHtml(c.org)+'</div>':'')+
+        '</div>'+
+        (c.status==='已通過' ? '' : '<div class="status-pill s-'+c.status+'">'+statusLabel(c.status)+'</div>')+'</div>'+
+        (metaParts.length?'<div class="meta-line">'+metaParts.join('')+'</div>':'')+
+        (c.notes?'<div class="cert-notes">'+escapeHtml(c.notes)+'</div>':'')+
+        '<div class="ticket-actions">'+
+          '<div class="mini-btn" data-edit="'+c.id+'">'+t('edit')+'</div>'+
+          '<div class="mini-btn" data-cycle="'+c.id+'">'+t('cycle')+'</div>'+
+          '<div class="mini-btn danger" data-del="'+c.id+'">'+t('del')+'</div>'+
+        '</div>'+
+      '</div>'+
+      (c.status==='已通過'?'<div class="seal">'+t('seal')+'</div>':'')+
+    '</div>';
+  }).join('');
+
+  listEl.querySelectorAll('[data-toggle]').forEach(function(el){
+    el.onclick = function(e){
+      if(e.target.closest('.ticket-actions')) return;
+      const id = el.dataset.toggle;
+      expandedId = expandedId===id ? null : id;
+      render();
+    };
+  });
+  listEl.querySelectorAll('[data-edit]').forEach(function(el){
+    el.onclick = function(e){
+      e.stopPropagation();
+      const c = certs.find(function(x){return x.id===el.dataset.edit;});
+      renderForm(c);
+      document.getElementById('formArea').scrollIntoView({behavior:'smooth'});
+    };
+  });
+  listEl.querySelectorAll('[data-cycle]').forEach(function(el){
+    el.onclick = function(e){
+      e.stopPropagation();
+      const c = certs.find(function(x){return x.id===el.dataset.cycle;});
+      const idx = STATUSES.indexOf(c.status);
+      c.status = STATUSES[(idx+1)%STATUSES.length];
+      saveToCloud();
+      render();
+    };
+  });
+  listEl.querySelectorAll('[data-del]').forEach(function(el){
+    el.onclick = function(e){
+      e.stopPropagation();
+      if(confirm(t('confirmDel'))){
+        certs = certs.filter(function(x){return x.id!==el.dataset.del;});
+        saveToCloud();
+        render();
+      }
+    };
+  });
+}
+function render(){ renderStats(); renderTabs(); renderList(); }
+
+document.getElementById('openFormBtn').onclick = function(){
+  renderForm(null);
+  document.getElementById('formArea').scrollIntoView({behavior:'smooth'});
+};
+document.querySelectorAll('#langToggle .opt').forEach(function(o){
+  o.onclick = function(){ setLang(o.dataset.lang); };
+});
+
+/* ============ 開頁 ============ */
+certs  = sampleCerts();
+loaded = true;
+renderChrome();
+renderDemoBar();
+render();
+</script>
+</body>
+</html>
