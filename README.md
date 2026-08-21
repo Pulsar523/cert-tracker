@@ -2,10 +2,11 @@
 
 把每一張證照做成一張**准考證**：倒數考試日期、記錄報名費與讀書進度，
 通過的那張蓋上紅色印章。
+
 **▸ [正式版](https://script.google.com/macros/s/AKfycbyRWNGeARovpfVXQfZqGXx8wxg-5BRJOxQTgDmv_tvoUfHnmd6MoqTKsNkzL9cOy_aZdA/exec)**
 **▸ [使用說明](https://docs.google.com/document/d/1tW6JDOVrufBUNf-9SrEJP7yPriOYrCeRfxWLxo2Q0LE/edit?usp=sharing)**
 
-**▸ [線上試用（不用註冊、不用登入）](https://pulsar523.github.io/cert-tracker/)**
+**▸ [線上試用（展示版）](https://pulsar523.github.io/cert-tracker/)**
 
 ![考照追蹤介面](preview.png)
 
